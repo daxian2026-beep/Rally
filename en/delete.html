@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Delete account · Rally</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <main class="wrap doc">
+    <nav class="nav"><a href="../">← Legal home</a></nav>
+    <h1>Request account deletion</h1>
+    <p class="meta">App: <strong>Rally</strong> · No login required · Contact: <a href="mailto:daxian2026@gmail.com">daxian2026@gmail.com</a></p>
+    <p>Submit this form to enter the same deletion queue as in-app Settings → Delete account. We verify ownership by email. A cooling-off period may apply before hard deletion.</p>
+    <form id="del-form">
+      <label>Google account email used in Rally
+        <input name="email" type="email" required placeholder="you@gmail.com" />
+      </label>
+      <label>Optional reason
+        <textarea name="reason" rows="4" placeholder="Why you want to delete (optional)"></textarea>
+      </label>
+      <label><input name="confirm" type="checkbox" required /> I understand this requests deletion of my Rally account data.</label>
+      <button type="submit">Submit deletion request</button>
+      <p id="msg" aria-live="polite"></p>
+    </form>
+    <p>If the automated queue is unavailable, email <a href="mailto:daxian2026@gmail.com?subject=Rally%20account%20deletion">daxian2026@gmail.com</a> with subject “Rally account deletion” and your Google account email.</p>
+  </main>
+  <script src="../config.js"></script>
+  <script>
+    const form = document.getElementById('del-form');
+    const msg = document.getElementById('msg');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.className = '';
+      msg.textContent = 'Submitting…';
+      const fd = new FormData(form);
+      const payload = {
+        email: String(fd.get('email') || '').trim(),
+        reason: String(fd.get('reason') || '').trim() || null,
+        channel: 'web',
+      };
+      const cfg = window.RALLY_LEGAL_CONFIG || {};
+      try {
+        if (!cfg.supabaseUrl || !cfg.anonKey) {
+          throw new Error('Queue not configured — email daxian2026@gmail.com instead');
+        }
+        const res = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/web-account-deletion', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + cfg.anonKey,
+            apikey: cfg.anonKey,
+          },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || body.message || ('HTTP ' + res.status));
+        msg.className = 'ok';
+        msg.textContent = 'Request received. We will process it from the deletion queue. You may also cancel within the in-app grace period if you still have access.';
+        form.reset();
+      } catch (err) {
+        msg.className = 'err';
+        msg.textContent = String(err.message || err) + ' — Or email daxian2026@gmail.com';
+      }
+    });
+  </script>
+</body>
+</html>
